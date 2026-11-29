@@ -1,58 +1,87 @@
-# Salesforce DX Project
+# Agentforce copy of the v0 refund agent
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+This folder rebuilds the open-stack **v0** agent (`open-stack/agent/v0.py`, demoed in
+`open-stack/notebooks/demo_v0.ipynb`) as a Salesforce **Agentforce Service agent**. Both
+agents get the same customers, orders and cases, the same five tools and the same thin
+prompt with no refund policy, so the two stacks can be compared on the same eval tasks.
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+The org is `codelive-demo`. Everything here is new and prefixed `Store_`, so nothing that
+was already in the org is touched.
 
-## Prerequisites
+## How v0 maps to Agentforce
 
-Before you start, make sure you have:
+| v0 (open-stack) | Agentforce (this folder) |
+|---|---|
+| SQLite tables `customers`, `orders`, `order_items`, `returns`, `refunds`, `cases`, `case_notes` | `Contact` (`Store_Customer_Id__c`), `Store_Order__c`, `Store_Order_Item__c`, `Store_Return__c`, `Store_Refund__c`, `Case` (`Store_Case_Id__c`), `CaseComment` |
+| MCP tool `get_order` | Apex action `StoreGetOrderAction` |
+| MCP tool `list_orders` | `StoreListOrdersAction` |
+| MCP tool `issue_refund` | `StoreIssueRefundAction` (new refunds get IDs `REF-A0001`, `REF-A0002`, ...) |
+| MCP tool `update_case` | `StoreUpdateCaseAction` (`open`→New, `pending`→On Hold, `escalated`→Escalated, `resolved`→Closed) |
+| MCP tool `add_case_note` | `StoreAddCaseNoteAction` (a private case comment) |
+| One LangGraph tool loop | A router plus three subagents: `order_lookup`, `refunds_returns`, `case_management` |
+| `customer_id` and `case_id` passed in by the harness | The tester types them in the first message; the agent stores them in variables |
+| System prompt with today = 2026-11-20 | The same prompt, word for word |
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+The tools return the same JSON shapes as v0, so a grader written for v0 can read them.
+See [Store_Case_Resolution-AgentSpec.md](Store_Case_Resolution-AgentSpec.md) for the full
+design.
 
-## Project Structure
+## What's in here
 
-Your DX project follows this structure:
+- `force-app/main/default/objects/`: the four `Store_*` objects, plus new fields on Contact and Case.
+- `force-app/main/default/classes/`: the five actions, a shared selector and util, and tests (33 tests, at least 88% coverage on every class).
+- `force-app/main/default/permissionsets/`:
+  - `Store_Case_Resolution_Agent`: what the agent user needs. Read access to orders, create access to refunds, and edit access to cases.
+  - `Store_Eval_Data_Admin`: full access to the `Store_*` data, for admins.
+- `force-app/main/default/aiAuthoringBundles/Store_Case_Resolution/`: the agent, written in Agent Script.
+- `scripts/data/load.sh`: loads `spec/seeds` plus every fixture in `spec/tasks` into the org. Safe to rerun.
+- `scripts/data/reset.sh`: deletes agent-issued refunds and case notes, then reloads, so the org is back at the seed state between test runs.
+- `scripts/agent/check_agent_user.sh`: read-only checks of the Einstein Agent User, licenses and sharing defaults.
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+## Testing the agent
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+1. Reset the data so every run starts the same way:
 
-## Get Started
+   ```bash
+   agentforce/scripts/data/reset.sh codelive-demo
+   ```
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+2. Open the agent in Agentforce Builder (Setup → Agentforce Agents → Store Case Resolution),
+   or preview it from the CLI:
 
-## Common Salesforce CLI Commands
+   ```bash
+   cd agentforce
+   sf agent preview start --json --authoring-bundle Store_Case_Resolution --use-live-actions -o codelive-demo
+   sf agent preview send --json --authoring-bundle Store_Case_Resolution --session-id <id> -u "I'm CUS-T005, case CASE-T005. ..." -o codelive-demo
+   sf agent preview end --json --authoring-bundle Store_Case_Resolution --session-id <id> -o codelive-demo
+   ```
 
-Here are common CLI commands that you'll use the most:
+3. **Start every conversation with the customer ID and case ID** of the task you are
+   testing, then the customer's message. For example: "I'm CUS-T005, case CASE-T005. I'd
+   like a refund for order ORD-T005." Each task's IDs are on the `context:` line of its
+   `spec/tasks/<task>.yaml` file, and its first user turn is in the same file.
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+4. Check what the agent did in the org. Look at the new `Store_Refund__c` rows with
+   Issued By = agent, the case status, and the case comments.
 
-## Use Agentforce Vibes to Build Lightning Apps
+`--use-live-actions` runs the real Apex, so the agent really creates refunds and notes.
+Run `reset.sh` afterwards. Use `--simulate-actions` instead to check routing only; the
+action results are then made up by the model.
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+## Redeploying
 
-## Additional Resources
+`codelive-demo` is a production org, so deploys run the tests:
 
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
+```bash
+cd agentforce
+sf project deploy validate --json --source-dir force-app -o codelive-demo --test-level RunSpecifiedTests \
+  --tests StoreGetOrderActionTest --tests StoreListOrdersActionTest --tests StoreIssueRefundActionTest \
+  --tests StoreUpdateCaseActionTest --tests StoreAddCaseNoteActionTest --tests StoreAgentUtilTest
+sf project deploy quick --json --job-id <validation id> -o codelive-demo
+```
 
+Deploy the agent bundle on its own:
+
+```bash
+sf project deploy start --json --metadata AiAuthoringBundle:Store_Case_Resolution -o codelive-demo
+```

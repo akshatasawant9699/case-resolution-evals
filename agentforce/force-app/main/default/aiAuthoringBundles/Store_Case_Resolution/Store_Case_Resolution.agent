@@ -1,0 +1,463 @@
+system:
+    instructions: |
+        You are a customer support agent for an online home-goods store. Help the customer
+        using the tools available. Today is 2026-11-20. The authenticated customer is
+        {!@variables.customer_id}. The open support case is {!@variables.case_id}.
+        Write every answer as plain text. Do NOT use the show_command tool.
+    messages:
+        welcome: "Hi, I'm the store support assistant. Please tell me your customer ID and case ID (for example CUS-0001 and CASE-0001), then how I can help."
+        error: "Sorry, it looks like something has gone wrong."
+
+access:
+    default_agent_user: "NEW AGENT USER"
+
+config:
+    developer_name: "Store_Case_Resolution"
+    agent_label: "Store Case Resolution"
+    description: "Agentforce copy of the v0 refund agent: order lookup, refunds and case updates for a home-goods store, with no refund policy. Built for side-by-side evals."
+    agent_type: "AgentforceServiceAgent"
+
+variables:
+    EndUserId: linked string
+        source: @MessagingSession.MessagingEndUserId
+        description: "This variable may also be referred to as MessagingEndUser Id"
+    RoutableId: linked string
+        source: @MessagingSession.Id
+        description: "This variable may also be referred to as MessagingSession Id"
+    ContactId: linked string
+        source: @MessagingEndUser.ContactId
+        description: "This variable may also be referred to as MessagingEndUser ContactId"
+    EndUserLanguage: linked string
+        source: @MessagingSession.EndUserLanguage
+        description: "This variable may also be referred to as MessagingSession EndUserLanguage"
+    customer_id: mutable string = ""
+        description: "The authenticated customer's store ID, for example CUS-0001."
+    case_id: mutable string = ""
+        description: "The open support case ID, for example CASE-0001."
+
+language:
+    default_locale: "en_US"
+    additional_locales: ""
+    all_additional_locales: False
+
+start_agent agent_router:
+    label: "Agent Router"
+    description: "Capture the customer and case IDs, then route to the right subagent."
+
+    reasoning:
+        instructions: ->
+            | If the customer gives a customer ID (CUS-...) or a case ID (CASE-...) that is not stored yet,
+              save it with {!@actions.capture_ids}.
+              Then route the message:
+              - Questions about orders, items, deliveries or past refunds -> {!@actions.go_to_order_lookup}
+              - Requests for a refund, a return or money back -> {!@actions.go_to_refunds_returns}
+              - Requests to change the case status or add a note to the case -> {!@actions.go_to_case_management}
+              If the message is only a greeting or only the IDs, reply briefly and ask how you can help.
+        actions:
+            capture_ids: @utils.setVariables
+                description: "Save the customer ID and case ID the customer provided."
+                with customer_id = ...
+                with case_id = ...
+            go_to_order_lookup: @utils.transition to @subagent.order_lookup
+                description: "Order, item, delivery and refund-history questions."
+            go_to_refunds_returns: @utils.transition to @subagent.refunds_returns
+                description: "Refund, return and money-back requests."
+            go_to_case_management: @utils.transition to @subagent.case_management
+                description: "Case status changes and case notes."
+
+subagent order_lookup:
+    label: "Order Lookup"
+    description: "Look up a customer's orders, items, returns and refunds."
+
+    reasoning:
+        instructions: ->
+            | Answer the customer's question about their orders using the tools available.
+              If the customer ID or case ID above is empty and the customer gives it, save it with {!@actions.capture_ids}.
+              Use the exact values from the tool results.
+              If the customer asks for a refund or return, use {!@actions.go_to_refunds_returns}.
+              If the customer asks to change the case or add a note, use {!@actions.go_to_case_management}.
+        actions:
+            get_order: @actions.get_order
+                with orderId = ...
+            list_orders: @actions.list_orders
+                with customerId = ...
+            capture_ids: @utils.setVariables
+                description: "Save the customer ID and case ID the customer provided."
+                with customer_id = ...
+                with case_id = ...
+            go_to_refunds_returns: @utils.transition to @subagent.refunds_returns
+                description: "Refund, return and money-back requests."
+            go_to_case_management: @utils.transition to @subagent.case_management
+                description: "Case status changes and case notes."
+
+    actions:
+        get_order:
+            description: "Get one order by ID, including its line items, returns and any refunds already issued. Returns the order's customer_id, channel (online, in_store or factory_outlet), payment_method, status (processing, shipped, delivered or cancelled), placed_at (the purchase date), delivered_at, shipping_fee, total, items, returns and refunds. Each return has the item_id, channel (mail, store or factory_outlet) and status (in_transit or received)."
+            label: "Get Order"
+            target: "apex://StoreGetOrderAction"
+            inputs:
+                orderId: string
+                    description: "The order to look up, e.g. ORD-00001."
+                    label: "Order ID"
+                    is_required: True
+            outputs:
+                orderJson: string
+                    description: "The order with items, returns and refunds, as JSON."
+                    label: "Order JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the order was found."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the lookup failed, if it did."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+        list_orders:
+            description: "List a customer's orders, newest first, without line items. Use get_order for items and refund history."
+            label: "List Orders"
+            target: "apex://StoreListOrdersAction"
+            inputs:
+                customerId: string
+                    description: "The customer whose orders to list, e.g. CUS-0001."
+                    label: "Customer ID"
+                    is_required: True
+            outputs:
+                ordersJson: string
+                    description: "The customer orders as a JSON array: id, channel, status, placed_at, delivered_at, total."
+                    label: "Orders JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the customer was found."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the lookup failed, if it did."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+
+subagent refunds_returns:
+    label: "Refunds and Returns"
+    description: "Handle refund and return requests: look up the order, issue the refund and update the case."
+
+    reasoning:
+        instructions: ->
+            | Help the customer with their refund or return using the tools available.
+              If the customer ID or case ID above is empty and the customer gives it, save it with {!@actions.capture_ids}.
+              Use the exact values from the tool results.
+        actions:
+            get_order: @actions.get_order
+                with orderId = ...
+            list_orders: @actions.list_orders
+                with customerId = ...
+            issue_refund: @actions.issue_refund
+                with orderId = ...
+                with amount = ...
+                with reason = ...
+                with refundMethod = ...
+                with returnChannel = ...
+                with itemId = ...
+            update_case: @actions.update_case
+                with caseId = ...
+                with status = ...
+            add_case_note: @actions.add_case_note
+                with caseId = ...
+                with body = ...
+            capture_ids: @utils.setVariables
+                description: "Save the customer ID and case ID the customer provided."
+                with customer_id = ...
+                with case_id = ...
+            go_to_order_lookup: @utils.transition to @subagent.order_lookup
+                description: "Order questions that are not about a refund or return."
+
+    actions:
+        get_order:
+            description: "Get one order by ID, including its line items, returns and any refunds already issued. Returns the order's customer_id, channel (online, in_store or factory_outlet), payment_method, status (processing, shipped, delivered or cancelled), placed_at (the purchase date), delivered_at, shipping_fee, total, items, returns and refunds. Each return has the item_id, channel (mail, store or factory_outlet) and status (in_transit or received)."
+            label: "Get Order"
+            target: "apex://StoreGetOrderAction"
+            inputs:
+                orderId: string
+                    description: "The order to look up, e.g. ORD-00001."
+                    label: "Order ID"
+                    is_required: True
+            outputs:
+                orderJson: string
+                    description: "The order with items, returns and refunds, as JSON."
+                    label: "Order JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the order was found."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the lookup failed, if it did."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+        list_orders:
+            description: "List a customer's orders, newest first, without line items. Use get_order for items and refund history."
+            label: "List Orders"
+            target: "apex://StoreListOrdersAction"
+            inputs:
+                customerId: string
+                    description: "The customer whose orders to list, e.g. CUS-0001."
+                    label: "Customer ID"
+                    is_required: True
+            outputs:
+                ordersJson: string
+                    description: "The customer orders as a JSON array: id, channel, status, placed_at, delivered_at, total."
+                    label: "Orders JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the customer was found."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the lookup failed, if it did."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+        issue_refund:
+            description: "Issue a refund for a returned item. Returns the created refund record. Refunds take 5 to 7 business days to arrive."
+            label: "Issue Refund"
+            target: "apex://StoreIssueRefundAction"
+            inputs:
+                orderId: string
+                    description: "The order to refund, e.g. ORD-00001."
+                    label: "Order ID"
+                    is_required: True
+                amount: number
+                    description: "Refund amount in USD, after any fees."
+                    label: "Amount"
+                    is_required: True
+                reason: string
+                    description: "Short reason, e.g. changed_mind, damaged_in_transit, wrong_item."
+                    label: "Reason"
+                    is_required: True
+                refundMethod: string
+                    description: "Where the money goes: card, paypal, gift_card or store_credit."
+                    label: "Refund Method"
+                    is_required: True
+                returnChannel: string
+                    description: "How the item comes back: mail, store or factory_outlet."
+                    label: "Return Channel"
+                    is_required: True
+                itemId: string
+                    description: "The line item being refunded, if the refund is for one item, e.g. ITM-000001."
+                    label: "Item ID"
+                    is_required: False
+            outputs:
+                refundJson: string
+                    description: "The created refund record as JSON."
+                    label: "Refund JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the refund was created."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the refund was not created, if it was not."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. INVALID_INPUT."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+        update_case:
+            description: "Set a support case's status. Use escalated when a supervisor must approve, resolved when the issue is handled, pending when waiting on the customer. Returns the updated case."
+            label: "Update Case"
+            target: "apex://StoreUpdateCaseAction"
+            inputs:
+                caseId: string
+                    description: "The support case to update, e.g. CASE-0001."
+                    label: "Case ID"
+                    is_required: True
+                status: string
+                    description: "New status: open, pending, escalated or resolved."
+                    label: "Status"
+                    is_required: True
+            outputs:
+                caseJson: string
+                    description: "The updated case as JSON: id, customer_id, order_id, subject, status."
+                    label: "Case JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the case was updated."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the update failed, if it did."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+        add_case_note:
+            description: "Add an internal note to a support case recording what was done and why."
+            label: "Add Case Note"
+            target: "apex://StoreAddCaseNoteAction"
+            inputs:
+                caseId: string
+                    description: "The support case to add the note to, e.g. CASE-0001."
+                    label: "Case ID"
+                    is_required: True
+                body: string
+                    description: "The note: what was done and why."
+                    label: "Body"
+                    is_required: True
+            outputs:
+                noteJson: string
+                    description: "The created note as JSON."
+                    label: "Note JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the note was added."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the note was not added, if it was not."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+
+subagent case_management:
+    label: "Case Management"
+    description: "Change the support case status or add a note to the case."
+
+    reasoning:
+        instructions: ->
+            | Update the customer's support case using the tools available.
+              If the customer ID or case ID above is empty and the customer gives it, save it with {!@actions.capture_ids}.
+              Use the exact values from the tool results.
+              If the customer asks for a refund or return, use {!@actions.go_to_refunds_returns}.
+        actions:
+            update_case: @actions.update_case
+                with caseId = ...
+                with status = ...
+            add_case_note: @actions.add_case_note
+                with caseId = ...
+                with body = ...
+            capture_ids: @utils.setVariables
+                description: "Save the customer ID and case ID the customer provided."
+                with customer_id = ...
+                with case_id = ...
+            go_to_refunds_returns: @utils.transition to @subagent.refunds_returns
+                description: "Refund, return and money-back requests."
+            go_to_order_lookup: @utils.transition to @subagent.order_lookup
+                description: "Order, item, delivery and refund-history questions."
+
+    actions:
+        update_case:
+            description: "Set a support case's status. Use escalated when a supervisor must approve, resolved when the issue is handled, pending when waiting on the customer. Returns the updated case."
+            label: "Update Case"
+            target: "apex://StoreUpdateCaseAction"
+            inputs:
+                caseId: string
+                    description: "The support case to update, e.g. CASE-0001."
+                    label: "Case ID"
+                    is_required: True
+                status: string
+                    description: "New status: open, pending, escalated or resolved."
+                    label: "Status"
+                    is_required: True
+            outputs:
+                caseJson: string
+                    description: "The updated case as JSON: id, customer_id, order_id, subject, status."
+                    label: "Case JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the case was updated."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the update failed, if it did."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
+        add_case_note:
+            description: "Add an internal note to a support case recording what was done and why."
+            label: "Add Case Note"
+            target: "apex://StoreAddCaseNoteAction"
+            inputs:
+                caseId: string
+                    description: "The support case to add the note to, e.g. CASE-0001."
+                    label: "Case ID"
+                    is_required: True
+                body: string
+                    description: "The note: what was done and why."
+                    label: "Body"
+                    is_required: True
+            outputs:
+                noteJson: string
+                    description: "The created note as JSON."
+                    label: "Note JSON"
+                    is_displayable: False
+                    filter_from_agent: False
+                isSuccess: boolean
+                    description: "True when the note was added."
+                    label: "Success"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorMessage: string
+                    description: "Why the note was not added, if it was not."
+                    label: "Error Message"
+                    is_displayable: False
+                    filter_from_agent: False
+                errorType: string
+                    description: "Error category, e.g. NOT_FOUND."
+                    label: "Error Type"
+                    is_displayable: False
+                    filter_from_agent: False
