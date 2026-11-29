@@ -35,8 +35,14 @@ design.
   - `Store_Eval_Data_Admin`: full access to the `Store_*` data, for admins.
 - `force-app/main/default/aiAuthoringBundles/Store_Case_Resolution/`: the agent, written in Agent Script.
 - `scripts/data/load.sh`: loads `spec/seeds` plus every fixture in `spec/tasks` into the org. Safe to rerun.
+- `scripts/apex/link_store_contacts.apex`: run by `load.sh`. Puts the store contacts under one Account, "Home Goods Store Customers". Contacts with no Account are private to their owner, so without this the agent user can't see any customer.
 - `scripts/data/reset.sh`: deletes agent-issued refunds and case notes, then reloads, so the org is back at the seed state between test runs.
 - `scripts/agent/check_agent_user.sh`: read-only checks of the Einstein Agent User, licenses and sharing defaults.
+
+## Agent user
+
+The agent runs as its own Einstein Agent User, `store_case_agent.69351137@codelive-demo.ext`, which holds
+`AgentforceServiceAgentUser` and `Store_Case_Resolution_Agent`. The org's existing agent user is not touched.
 
 ## Testing the agent
 
