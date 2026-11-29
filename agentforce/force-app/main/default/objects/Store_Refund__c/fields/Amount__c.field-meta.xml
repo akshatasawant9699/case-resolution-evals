@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Amount__c</fullName>
+    <description>Refund amount in USD after any fees. Graded against policy (cap, $5.99 fee).</description>
+    <inlineHelpText>Amount returned to the customer, in USD.</inlineHelpText>
+    <label>Amount</label>
+    <precision>16</precision>
+    <required>false</required>
+    <scale>2</scale>
+    <type>Currency</type>
+</CustomField>

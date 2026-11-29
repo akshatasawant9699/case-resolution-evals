@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Store_Order__c</fullName>
+    <description>The order the returned item came from.</description>
+    <inlineHelpText>The parent Store Order.</inlineHelpText>
+    <label>Store Order</label>
+    <referenceTo>Store_Order__c</referenceTo>
+    <relationshipLabel>Store Returns</relationshipLabel>
+    <relationshipName>Store_Returns</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <type>MasterDetail</type>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

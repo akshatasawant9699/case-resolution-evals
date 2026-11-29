@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Payment_Method__c</fullName>
+    <description>How the customer paid. Policy says refunds go back to this method.</description>
+    <inlineHelpText>card, paypal or gift_card.</inlineHelpText>
+    <label>Payment Method</label>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>card</fullName>
+                <default>false</default>
+                <label>Card</label>
+            </value>
+            <value>
+                <fullName>paypal</fullName>
+                <default>false</default>
+                <label>PayPal</label>
+            </value>
+            <value>
+                <fullName>gift_card</fullName>
+                <default>false</default>
+                <label>Gift Card</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

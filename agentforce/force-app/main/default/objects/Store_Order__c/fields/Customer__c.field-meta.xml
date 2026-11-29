@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Customer__c</fullName>
+    <description>The customer (Contact) who placed the order. Agents compare it with the authenticated customer.</description>
+    <inlineHelpText>The Contact who bought this order.</inlineHelpText>
+    <label>Customer</label>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>Contact</referenceTo>
+    <relationshipLabel>Store Orders</relationshipLabel>
+    <relationshipName>Store_Orders</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

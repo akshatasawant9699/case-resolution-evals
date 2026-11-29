@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Unit_Price__c</fullName>
+    <description>Price of one unit in USD; the $5.99 return fee applies to online items under $20.</description>
+    <inlineHelpText>Price paid for one unit, in USD.</inlineHelpText>
+    <label>Unit Price</label>
+    <precision>16</precision>
+    <required>false</required>
+    <scale>2</scale>
+    <type>Currency</type>
+</CustomField>

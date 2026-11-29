@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Placed_Date__c</fullName>
+    <description>Purchase date; the 30-day refund window counts from this date.</description>
+    <inlineHelpText>The date the customer bought the order.</inlineHelpText>
+    <label>Placed Date</label>
+    <required>false</required>
+    <type>Date</type>
+</CustomField>

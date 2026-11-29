@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Store_Order__c</fullName>
+    <description>The home-goods order this support case is about.</description>
+    <inlineHelpText>The Store Order the customer is asking about.</inlineHelpText>
+    <label>Store Order</label>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>Store_Order__c</referenceTo>
+    <relationshipLabel>Store Cases</relationshipLabel>
+    <relationshipName>Store_Cases</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

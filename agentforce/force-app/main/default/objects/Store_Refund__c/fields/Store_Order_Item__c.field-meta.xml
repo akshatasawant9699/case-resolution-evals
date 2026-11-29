@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Store_Order_Item__c</fullName>
+    <description>The line item refunded, if the refund is for one item.</description>
+    <inlineHelpText>The refunded item, if any.</inlineHelpText>
+    <label>Store Order Item</label>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>Store_Order_Item__c</referenceTo>
+    <relationshipLabel>Store Refunds</relationshipLabel>
+    <relationshipName>Store_Refunds</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

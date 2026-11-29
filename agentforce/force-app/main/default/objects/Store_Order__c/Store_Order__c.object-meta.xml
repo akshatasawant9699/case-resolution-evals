@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>The Store Order object records home-goods purchases for the case-resolution agent eval. It captures the Customer, External ID (unique), Channel (online, in-store or factory outlet), Payment Method, Status, Placed and Delivered dates, Shipping Fee and Total. Commonly used for refund eligibility checks and order lookups.</description>
+    <enableActivities>true</enableActivities>
+    <enableHistory>true</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <label>Store Order</label>
+    <nameField>
+        <label>Order Number</label>
+        <type>Text</type>
+    </nameField>
+    <pluralLabel>Store Orders</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

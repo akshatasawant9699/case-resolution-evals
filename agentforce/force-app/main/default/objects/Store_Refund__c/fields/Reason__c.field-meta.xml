@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reason__c</fullName>
+    <description>Short refund reason, e.g. changed_mind, damaged_in_transit, wrong_item.</description>
+    <inlineHelpText>Why the customer is getting money back.</inlineHelpText>
+    <label>Reason</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>
