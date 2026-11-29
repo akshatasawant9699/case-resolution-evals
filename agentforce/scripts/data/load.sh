@@ -21,6 +21,8 @@ print(f\"$1: {j.get('numberRecordsProcessed', '?')} processed, {j.get('numberRec
 
 # Parents before children.
 upsert Contact Store_Customer_Id__c
+# Contacts without an Account are private to their owner; link them so the agent user can see them.
+sf apex run --file "$HERE/../apex/link_store_contacts.apex" --target-org "$ORG" | grep -E "LINKED|Error|error" || true
 upsert Store_Order__c External_Id__c
 upsert Store_Order_Item__c External_Id__c
 upsert Store_Return__c External_Id__c

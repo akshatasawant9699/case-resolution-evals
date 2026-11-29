@@ -9,7 +9,7 @@ system:
         error: "Sorry, it looks like something has gone wrong."
 
 access:
-    default_agent_user: "NEW AGENT USER"
+    default_agent_user: "store_case_agent.69351137@codelive-demo.ext"
 
 config:
     developer_name: "Store_Case_Resolution"
