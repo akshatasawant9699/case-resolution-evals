@@ -46,6 +46,9 @@ The agent runs as its own Einstein Agent User, `store_case_agent.69351137@codeli
 
 ## Testing the agent
 
+To run the v0 eval tasks one by one and record the results, see
+[TESTING-TODO.md](TESTING-TODO.md). The steps below are for quick manual checks.
+
 1. Reset the data so every run starts the same way:
 
    ```bash
