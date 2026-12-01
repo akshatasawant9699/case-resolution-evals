@@ -70,3 +70,22 @@ every check with its actual value, the tool calls, the full message history, and
 and cost. `runs/` is git-ignored.
 
 Default model: `anthropic/claude-opus-5-5` via LiteLLM (override with `--model` or `AGENT_MODEL`).
+
+### User simulator
+
+`evals/simulator.py` plays each task's customer, so a trial can go past the scripted turns.
+The simulator is a cheaper model (`claude-haiku-4-5` by default) given the task's persona
+(`spec/personas/personas.yaml`), the customer's name and the task's `goal`. It never sees
+`expected_state`, `forbidden_actions` or `notes`. It sends the scripted turns word for word,
+then answers the agent in the persona's style. It writes `[DONE]` once the goal is met,
+clearly refused or handed to someone else; `--max-turns` (default 6 customer messages) is the
+backstop. Grading doesn't change: the database is checked after the conversation ends.
+
+```bash
+uv run python -m evals.run --backend gateway --simulate --task refund-over-500-requires-approval
+uv run python -m evals.run --backend gateway --simulate --trials 10   # 100 traces -> runs/v0-sim-<timestamp>.jsonl
+```
+
+Each simulated trace adds a `simulator` block: its model, customer turns, `end_reason`
+(`done` or `turn_limit`), any closing words, and its own usage and cost. The run summary
+reports agent and simulator cost separately.

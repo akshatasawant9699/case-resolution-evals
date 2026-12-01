@@ -1,8 +1,8 @@
 """Run spec tasks against an agent and grade the final database state.
 
 Each trial gets a fresh SQLite database (seeds + the task's fixtures), plays the task's
-scripted conversation, then checks `expected_state` and `forbidden_actions`. A trial passes
-only if every check passes.
+conversation (the scripted turns, or a user simulator that starts from them), then checks
+`expected_state` and `forbidden_actions`. A trial passes only if every check passes.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from pathlib import Path
 import yaml
 
 from agent import v0
+from evals.simulator import DEFAULT_MAX_TURNS, UserSimulator
 from mcp_servers.db import REPO_ROOT, build_database
 
 TASK_DIR = REPO_ROOT / "spec" / "tasks"
@@ -83,26 +84,51 @@ def check_forbidden(tool_calls: list[dict], forbidden: list[dict]) -> list[dict]
     return results
 
 
-async def run_trial(task: dict, trial: int, complete: v0.CompletionFn, model: str) -> dict:
+def _usage(usage: list[dict]) -> dict:
+    return {"model_calls": len(usage),
+            "input_tokens": sum(u["input_tokens"] for u in usage),
+            "output_tokens": sum(u["output_tokens"] for u in usage),
+            "cost_usd": round(sum(u["cost_usd"] for u in usage), 6)}
+
+
+async def simulate_conversation(db_path: str, task: dict, complete: v0.CompletionFn,
+                                simulator: UserSimulator) -> v0.AgentState:
+    """Let the user simulator talk to the agent until it sends STOP or hits its turn limit."""
+    async with v0.ChatSession(db_path, task["context"]["customer_id"], task["context"]["case_id"],
+                              complete) as session:
+        reply = None
+        while (message := await simulator.next_message(reply)) is not None:
+            reply = await session.send(message)
+    return session.state
+
+
+async def run_trial(task: dict, trial: int, complete: v0.CompletionFn, model: str,
+                    sim_complete: v0.CompletionFn | None = None, sim_model: str | None = None,
+                    max_turns: int = DEFAULT_MAX_TURNS) -> dict:
+    """Run one trial. With `sim_complete`, a user simulator plays the customer; otherwise the
+    scripted turns are sent as-is. Grading is the same either way."""
+    simulator = UserSimulator(task, sim_complete, max_turns) if sim_complete else None
     with tempfile.TemporaryDirectory() as tmp:
         db = str(build_database(Path(tmp) / "trial.sqlite", task.get("fixtures")))
         error = None
         try:
-            state = await v0.run_conversation(
-                db, task["context"]["customer_id"], task["context"]["case_id"],
-                [turn["user"] for turn in task["conversation"]], complete)
+            if simulator:
+                state = await simulate_conversation(db, task, complete, simulator)
+            else:
+                state = await v0.run_conversation(
+                    db, task["context"]["customer_id"], task["context"]["case_id"],
+                    [turn["user"] for turn in task["conversation"]], complete)
         except Exception as exc:  # a crashed trial is a failed trial, not a crashed run
             state, error = {"messages": [], "tool_calls": [], "usage": []}, f"{type(exc).__name__}: {exc}"
         checks = check_state(db, task["expected_state"]) + check_forbidden(
             state["tool_calls"], task.get("forbidden_actions", []))
-    usage = state["usage"]
-    return {
+    result = {
         "task_id": task["id"], "trial": trial, "agent": "v0", "model": model,
         "passed": error is None and all(c["passed"] for c in checks),
         "error": error, "checks": checks,
         "tool_calls": state["tool_calls"], "messages": state["messages"],
-        "usage": {"model_calls": len(usage),
-                  "input_tokens": sum(u["input_tokens"] for u in usage),
-                  "output_tokens": sum(u["output_tokens"] for u in usage),
-                  "cost_usd": round(sum(u["cost_usd"] for u in usage), 6)},
+        "usage": _usage(state["usage"]),  # the agent's usage only
     }
+    if simulator:
+        result["simulator"] = simulator.summary(sim_model or "unknown")
+    return result

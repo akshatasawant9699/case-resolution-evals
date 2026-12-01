@@ -2,7 +2,8 @@
 
 ## Week 2
 
-- [ ] **Write a simple user simulator: an LLM with a persona and a goal per task.**
+- [x] **Write a simple user simulator: an LLM with a persona and a goal per task.**
+  Done: `open-stack/evals/simulator.py`, `--simulate` in `evals/run.py`, tests in `tests/test_simulator.py`.
   - Each task already names a `persona` (from `spec/personas/personas.yaml`) and a `goal`.
     The simulator plays that customer: it sends the task's scripted `conversation:` turn
     first, then answers the agent's replies in the persona's style until the goal is met,

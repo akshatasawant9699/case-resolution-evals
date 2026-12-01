@@ -40,7 +40,8 @@ def litellm_completion(model: str = DEFAULT_MODEL, max_tokens: int = 4096) -> Co
     import litellm
 
     async def complete(messages: list[dict], tools: list[dict]) -> tuple[dict, dict]:
-        resp = await litellm.acompletion(model=model, messages=messages, tools=tools, max_tokens=max_tokens)
+        resp = await litellm.acompletion(model=model, messages=messages, tools=tools or None,
+                                         max_tokens=max_tokens)
         msg = resp.choices[0].message
         assistant: dict[str, Any] = {"role": "assistant", "content": msg.content or ""}
         if msg.tool_calls:
