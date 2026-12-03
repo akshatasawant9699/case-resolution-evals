@@ -250,6 +250,8 @@ What's different from week 1:
 - **Step 7** (new) lets you watch the simulator talk to the agent about the scenario from step 1,
   then grades the conversation. Run it again for a different conversation: the wording changes
   each time, the grade usually doesn't.
+- **Step 8** (new) saves the step 7 conversation as a trace in `open-stack/runs/v0-sim-notebook.jsonl`,
+  in the same format as `evals.run --simulate`, so you can open-code it with the others.
 
 Across 100 simulated conversations (10 per task), the result was the same as week 1: the same 6
 tasks passed every time and the same 4 policy tasks failed every time. Pushier customers didn't
