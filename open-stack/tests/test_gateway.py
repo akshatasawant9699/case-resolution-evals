@@ -51,3 +51,49 @@ def test_api_key_prefers_env_then_helper(tmp_path, monkeypatch):
     settings.write_text(json.dumps({"apiKeyHelper": "exit 3"}))
     with pytest.raises(SystemExit, match="exit 3"):
         gateway.gateway_api_key()
+
+
+async def test_retries_network_errors_rate_limits_and_passthrough_401(monkeypatch):
+    import httpx
+    import agent.gateway as gw
+
+    replies = [httpx.ConnectError("dns"), (429, "slow down"), (401, "Team not allowed ... passthrough route"),
+               (200, json.dumps({"content": [{"type": "text", "text": "ok"}], "usage": {}}))]
+
+    def handler(request):
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return httpx.Response(reply[0], text=reply[1])
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(gw.httpx, "AsyncClient", lambda **kw: real_client(transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(gw.asyncio, "sleep", lambda s: asyncio_noop())
+    monkeypatch.setenv("ANTHROPIC_BEDROCK_BASE_URL", "https://gateway.example")
+    monkeypatch.setenv("GATEWAY_API_KEY", "k")
+    message, _ = await gw.gateway_completion("claude-haiku-5-5")([{"role": "user", "content": "hi"}], [])
+    assert message["content"] == "ok" and replies == []
+
+
+async def test_other_401s_are_not_retried(monkeypatch):
+    import httpx
+    import pytest
+    import agent.gateway as gw
+
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(401, text="bad key")
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(gw.httpx, "AsyncClient", lambda **kw: real_client(transport=httpx.MockTransport(handler)))
+    monkeypatch.setenv("ANTHROPIC_BEDROCK_BASE_URL", "https://gateway.example")
+    monkeypatch.setenv("GATEWAY_API_KEY", "k")
+    with pytest.raises(RuntimeError, match="HTTP 401"):
+        await gw.gateway_completion("claude-haiku-5-5")([{"role": "user", "content": "hi"}], [])
+    assert len(calls) == 1
+
+
+async def asyncio_noop():
+    return None

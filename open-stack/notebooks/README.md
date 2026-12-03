@@ -234,6 +234,27 @@ follows the refund policy "most of the time" isn't good enough when money is inv
 4. **Cover more cases**, such as a refund requested while the return is still in the mail, or
    an outlet item brought to a regular store.
 
+## Demo v2: a user simulator plays the customer
+
+[`demo_v2.ipynb`](demo_v2.ipynb) is a copy of this notebook with a **user simulator** added.
+In week 1 the customer was either you (step 2) or one fixed scripted message (step 5). In v2 a
+cheaper model, `claude-haiku-5-5`, can play the customer instead. It's given the task's
+persona (for example "long-time premium customer, upset, expects an exception") and goal, but
+never the answer key. It sends the scripted first message, then writes each reply itself until
+it ends the chat with `[DONE]` or reaches 6 messages.
+
+What's different from week 1:
+- **Step 5** has a `SIMULATE` switch. With `SIMULATE = True` the whole suite runs with the
+  simulator playing every customer, 2 at a time.
+- **Step 6** shows who played the customer, how many messages they sent and how the chat ended.
+- **Step 7** (new) lets you watch the simulator talk to the agent about the scenario from step 1,
+  then grades the conversation. Run it again for a different conversation: the wording changes
+  each time, the grade usually doesn't.
+
+Across 100 simulated conversations (10 per task), the result was the same as week 1: the same 6
+tasks passed every time and the same 4 policy tasks failed every time. Pushier customers didn't
+change what the agent did to the database.
+
 ## Running it yourself
 
 You need [uv](https://docs.astral.sh/uv/) and access to a Claude model (the company gateway, or
@@ -241,7 +262,7 @@ an `ANTHROPIC_API_KEY` with `BACKEND = "litellm"` in the setup cell).
 
 ```bash
 cd ~/Documents/EVALS/eval-driven-development/open-stack
-uv run --group demo jupyter lab notebooks/demo_v0.ipynb
+uv run --group demo jupyter lab notebooks/demo_v0.ipynb   # or notebooks/demo_v2.ipynb
 ```
 
 JupyterLab opens in your browser. Run the cells from the top.

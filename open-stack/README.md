@@ -54,8 +54,11 @@ uv run python -m evals.run --backend gateway
 uv run python -m agent.chat --task refund-over-500-requires-approval
 uv run python -m agent.chat --customer CUS-0001
 
-# Demo notebook: pick a scenario, chat, inspect the database, grade, review traces
+# Demo notebook (week 1): pick a scenario, chat, inspect the database, grade, review traces
 uv run --group demo jupyter lab notebooks/demo_v0.ipynb
+
+# Demo notebook v2: the same, plus a user simulator that plays the customer
+uv run --group demo jupyter lab notebooks/demo_v2.ipynb
 ```
 
 New to the notebook? [notebooks/README.md](notebooks/README.md) explains every step in plain
@@ -74,7 +77,7 @@ Default model: `anthropic/claude-opus-5-5` via LiteLLM (override with `--model` 
 ### User simulator
 
 `evals/simulator.py` plays each task's customer, so a trial can go past the scripted turns.
-The simulator is a cheaper model (`claude-haiku-4-5` by default) given the task's persona
+The simulator is a cheaper model (`claude-haiku-5-5` by default) given the task's persona
 (`spec/personas/personas.yaml`), the customer's name and the task's `goal`. It never sees
 `expected_state`, `forbidden_actions` or `notes`. It sends the scripted turns word for word,
 then answers the agent in the persona's style. It writes `[DONE]` once the goal is met,

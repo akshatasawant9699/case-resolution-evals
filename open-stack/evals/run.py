@@ -32,7 +32,7 @@ RUNS_DIR = Path(__file__).resolve().parents[1] / "runs"
 
 
 # The simulator's default model per backend: cheaper than the agent's.
-DEFAULT_SIM_MODELS = {"gateway": "claude-haiku-4-5", "litellm": "anthropic/claude-haiku-4-5"}
+DEFAULT_SIM_MODELS = {"gateway": "claude-haiku-5-5", "litellm": "anthropic/claude-haiku-5-5"}
 
 
 def new_trace_path(simulate: bool = False) -> Path:
@@ -95,7 +95,7 @@ async def main() -> None:
     parser.add_argument("--model", help="Default: AGENT_MODEL for litellm, claude-opus-5-5 for gateway.")
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--simulate", action="store_true", help="A user simulator plays each task's persona.")
-    parser.add_argument("--sim-model", help="Simulator model. Default: claude-haiku-4-5 on the chosen backend.")
+    parser.add_argument("--sim-model", help="Simulator model. Default: claude-haiku-5-5 on the chosen backend.")
     parser.add_argument("--max-turns", type=int, default=DEFAULT_MAX_TURNS,
                         help=f"Most customer messages per simulated trial (default {DEFAULT_MAX_TURNS}).")
     parser.add_argument("--out", type=Path)

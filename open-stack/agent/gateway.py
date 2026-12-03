@@ -120,8 +120,13 @@ def ssl_context() -> ssl.SSLContext:
     return ctx
 
 
+def retryable(r: httpx.Response) -> bool:
+    # The gateway sometimes routes a model to a provider this team can't use; another try usually lands elsewhere.
+    return r.status_code in RETRY_STATUSES or (r.status_code == 401 and "passthrough" in r.text)
+
+
 def gateway_completion(model: str = DEFAULT_GATEWAY_MODEL, max_tokens: int = 4096,
-                       attempts: int = 4) -> CompletionFn:
+                       attempts: int = 8) -> CompletionFn:
     base = os.environ.get("ANTHROPIC_BEDROCK_BASE_URL")
     if not base:
         raise SystemExit("ANTHROPIC_BEDROCK_BASE_URL is not set; the gateway backend needs it.")
@@ -136,10 +141,16 @@ def gateway_completion(model: str = DEFAULT_GATEWAY_MODEL, max_tokens: int = 409
         body = {**to_anthropic(messages, tools), "max_tokens": max_tokens}
         async with httpx.AsyncClient(timeout=300, verify=verify) as client:
             for attempt in range(attempts):
-                r = await client.post(url, headers=headers, json=body)
-                if r.status_code not in RETRY_STATUSES or attempt == attempts - 1:
-                    break
-                await asyncio.sleep(2 ** attempt * 2)
+                last = attempt == attempts - 1
+                try:
+                    r = await client.post(url, headers=headers, json=body)
+                except httpx.TransportError:  # DNS, connect or read failures are usually brief
+                    if last:
+                        raise
+                else:
+                    if not retryable(r) or last:
+                        break
+                await asyncio.sleep(min(60, 2 ** attempt * 2))
         if r.status_code != 200:
             raise RuntimeError(f"Gateway returned HTTP {r.status_code}: {r.text[:300]}")
         return from_anthropic(r.json(), model)
