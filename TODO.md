@@ -18,7 +18,7 @@
 - [x] **Generate 100 traces across the 10 tasks** (10 trials per task, with the simulator on).
   Done: `open-stack/runs/v0-sim-20261201T215533Z.jsonl` (git-ignored). 60/100 passed: the same
   6 tasks pass 10/10 and the same 4 policy tasks fail 10/10. Agent $14.30, simulator $0.48.
-  Notebook: `open-stack/notebooks/demo_v2.ipynb` (step 7 watches the simulator live).
+  Notebook: `open-stack/notebooks/demo_v1.ipynb` (step 7 watches the simulator live).
   - `open-stack/evals/run.py --trials 10` already runs each task k times in parallel and
     writes one JSONL trace file per run to `open-stack/runs/`.
   - Cost: a 10-task, single-turn v0 run cost about $0.54, so 100 multi-turn traces will

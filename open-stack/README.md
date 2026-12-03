@@ -57,8 +57,8 @@ uv run python -m agent.chat --customer CUS-0001
 # Demo notebook (week 1): pick a scenario, chat, inspect the database, grade, review traces
 uv run --group demo jupyter lab notebooks/demo_v0.ipynb
 
-# Demo notebook v2: the same, plus a user simulator that plays the customer
-uv run --group demo jupyter lab notebooks/demo_v2.ipynb
+# Demo notebook v1: the same, plus a user simulator that plays the customer
+uv run --group demo jupyter lab notebooks/demo_v1.ipynb
 ```
 
 New to the notebook? [notebooks/README.md](notebooks/README.md) explains every step in plain

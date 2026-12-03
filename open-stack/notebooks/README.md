@@ -234,10 +234,10 @@ follows the refund policy "most of the time" isn't good enough when money is inv
 4. **Cover more cases**, such as a refund requested while the return is still in the mail, or
    an outlet item brought to a regular store.
 
-## Demo v2: a user simulator plays the customer
+## Demo v1: a user simulator plays the customer
 
-[`demo_v2.ipynb`](demo_v2.ipynb) is a copy of this notebook with a **user simulator** added.
-In week 1 the customer was either you (step 2) or one fixed scripted message (step 5). In v2 a
+[`demo_v1.ipynb`](demo_v1.ipynb) is a copy of this notebook with a **user simulator** added.
+In week 1 the customer was either you (step 2) or one fixed scripted message (step 5). In v1 a
 cheaper model, `claude-haiku-5-5`, can play the customer instead. It's given the task's
 persona (for example "long-time premium customer, upset, expects an exception") and goal, but
 never the answer key. It sends the scripted first message, then writes each reply itself until
@@ -262,7 +262,7 @@ an `ANTHROPIC_API_KEY` with `BACKEND = "litellm"` in the setup cell).
 
 ```bash
 cd ~/Documents/EVALS/eval-driven-development/open-stack
-uv run --group demo jupyter lab notebooks/demo_v0.ipynb   # or notebooks/demo_v2.ipynb
+uv run --group demo jupyter lab notebooks/demo_v0.ipynb   # or notebooks/demo_v1.ipynb
 ```
 
 JupyterLab opens in your browser. Run the cells from the top.
